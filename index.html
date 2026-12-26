@@ -1,0 +1,1722 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rapid Drink Chiller — 3D Prototype, Simulation & Engineering Guide</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slatebg: '#070B14',
+            cardbg: '#0F172A',
+            ice: '#06B6D4',
+            safety: '#F97316',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #070B14;
+      color: #E2E8F0;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #070B14; }
+    ::-webkit-scrollbar-thumb { background: #1E293B; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1E293B;
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #06B6D4;
+      cursor: pointer;
+      border: 2px solid #070B14;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+    }
+
+    /* 3D Canvas Container */
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 540px;
+      background: radial-gradient(circle at 50% 45%, #111D35 0%, #070B14 85%);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    @media (min-width: 1024px) {
+      #canvas-container {
+        height: 620px;
+      }
+    }
+
+    /* Subtle pulse for live telemetry */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(6, 182, 212, 0); }
+    }
+    .pulse-cyan {
+      animation: pulseGlow 2s infinite;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== STICKY NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-50 border-b border-slate-800/80 bg-[#070B14]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18l-3 3m3-3l3 3m-3 15l-3-3m3 3l3-3M3 12h18M3 12l3-3m-3 3l3 3m15-3l-3-3m3 3l-3 3" />
+          </svg>
+        </div>
+        <div>
+          <span class="font-bold text-white tracking-tight text-base sm:text-lg block leading-tight">Rapid Drink Chiller</span>
+          <span class="text-[11px] font-mono text-cyan-400 uppercase tracking-wider">Prototype v1.0 • 5mm Sunboard</span>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+        <a href="#studio" class="hover:text-cyan-400 transition">3D Simulator</a>
+        <a href="#connections" class="hover:text-cyan-400 transition">Connections & Cuts</a>
+        <a href="#principle" class="hover:text-cyan-400 transition">Working Principle</a>
+        <a href="#bom" class="hover:text-cyan-400 transition">Cost & BOM</a>
+        <a href="#assembly" class="hover:text-cyan-400 transition">Build & Fixes</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="navTourBtn" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-semibold text-xs sm:text-sm flex items-center gap-1.5 shadow-lg shadow-orange-500/20 transition">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+          <span>Play 3D Tour</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO & 3D SIMULATOR STUDIO ==================== -->
+  <section id="studio" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-14">
+    <!-- Top Header Strip -->
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-mono mb-3">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 pulse-cyan"></span>
+          PRESENTED BY AKHIL • NO-MACHINE DIY ENGINEERING
+        </div>
+        <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+          Interactive 3D CAD Prototype &amp; <span class="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-400">Thermal Simulator</span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base mt-1.5 max-w-3xl">
+          330 × 130 × 125 mm dual-chamber forced-convection ice-water chiller. Rotate, zoom, explode parts, aur kisi bhi part par click karke dekhein <strong class="text-slate-200">wo kahan aur kaise connect hai</strong>.
+        </p>
+      </div>
+
+      <!-- Quick Telemetry Pills -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2">
+          <div class="text-[10px] font-mono text-slate-400 uppercase">Target Time</div>
+          <div class="text-sm font-bold text-orange-400 font-mono">60–90 sec</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2">
+          <div class="text-[10px] font-mono text-slate-400 uppercase">Core Budget</div>
+          <div class="text-sm font-bold text-emerald-400 font-mono">₹500–₹590</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2">
+          <div class="text-[10px] font-mono text-slate-400 uppercase">Sweet Spot</div>
+          <div class="text-sm font-bold text-cyan-400 font-mono">180–210 RPM</div>
+        </div>
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3.5 py-2">
+          <div class="text-[10px] font-mono text-slate-400 uppercase">Voltage</div>
+          <div class="text-sm font-bold text-slate-200 font-mono">7.4V (2S)</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main 3D Studio Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- LEFT: 3D Viewport + Controls (8 cols on desktop) -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+        <div class="relative rounded-2xl border border-slate-800 bg-slate-950 overflow-hidden shadow-2xl">
+
+          <!-- Top-Left Live Telemetry HUD -->
+          <div class="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
+            <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-1.5 flex items-center gap-2">
+              <span id="hudPowerDot" class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
+              <span class="text-xs font-mono text-slate-300">RPM: <strong id="hudRpm" class="text-white">0</strong></span>
+            </div>
+            <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-1.5">
+              <span class="text-xs font-mono text-slate-300">DRINK: <strong id="hudTemp" class="text-orange-400">28.0°C</strong></span>
+            </div>
+            <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-1.5">
+              <span class="text-xs font-mono text-slate-300">BATH: <strong id="hudBathTemp" class="text-cyan-400">0.5°C</strong></span>
+            </div>
+            <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3 py-1.5">
+              <span class="text-xs font-mono text-slate-300">TIME: <strong id="hudTime" class="text-white">00:00</strong></span>
+            </div>
+          </div>
+
+          <!-- Top-Right Status Toast / Tour Banner -->
+          <div id="tourBanner" class="hidden absolute top-3 right-3 z-10 bg-orange-500/90 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-slate-950 animate-ping"></span>
+            <span id="tourStepText">3D Tour Active</span>
+            <button id="stopTourBtn" class="ml-1 underline hover:text-white">Stop</button>
+          </div>
+
+          <!-- 3D Canvas -->
+          <div id="canvas-container">
+            <div id="webglFallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-slate-950">
+              <p class="text-orange-400 font-bold text-lg mb-2">3D WebGL Renderer Unavailable</p>
+              <p class="text-slate-400 text-sm max-w-md">Your browser could not initialize WebGL. You can still explore all part connections, specs, thermal charts, and the cost calculator below.</p>
+            </div>
+          </div>
+
+          <!-- Bottom Helper Hint -->
+          <div class="absolute bottom-3 left-3 right-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <span class="text-[11px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800/80">
+              Drag: Rotate • Scroll/Pinch: Zoom • Click any part to inspect
+            </span>
+            <button id="resetCamBtn" class="pointer-events-auto text-[11px] font-mono text-cyan-300 hover:text-white bg-slate-950/85 hover:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-700 transition">
+              Reset Camera
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Control Deck -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 space-y-4">
+          <!-- Row 1: Power & Simulation Controls -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="powerBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5.636 5.636a9 9 0 1012.728 0M12 3v9"/></svg>
+              <span id="powerBtnText">Start Chiller (ON)</span>
+            </button>
+
+            <button id="lidBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition">
+              Lid: Closed (EVA Pressing)
+            </button>
+
+            <button id="drinkBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition">
+              Drink: 330ml Can
+            </button>
+
+            <button id="saltBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs sm:text-sm transition">
+              +1 Spoon Salt: OFF
+            </button>
+
+            <button id="speedBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-mono font-semibold text-xs transition">
+              Sim Speed: 10x
+            </button>
+
+            <button id="resetSimBtn" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs transition">
+              Reset Temp (28°C)
+            </button>
+          </div>
+
+          <!-- Row 2: View Modes + Exploded View Slider -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center pt-2 border-t border-slate-800">
+            <div class="md:col-span-7 flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono text-slate-400 mr-1">VIEW:</span>
+              <button data-mode="solid" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition">Solid</button>
+              <button data-mode="xray" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">X-Ray Shell</button>
+              <button data-mode="wiring" class="view-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Wiring Focus</button>
+              <button id="smartToggleBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-amber-300 border border-amber-500/30 hover:bg-slate-700 transition">
+                Phase 2 Smart (4°C): OFF
+              </button>
+            </div>
+
+            <div class="md:col-span-5 flex items-center gap-3">
+              <label for="explodeSlider" class="text-xs font-mono text-slate-300 whitespace-nowrap">EXPLODE: <strong id="explodeVal" class="text-cyan-400">0%</strong></label>
+              <input id="explodeSlider" type="range" min="0" max="100" value="0" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Part-Wise Connection Inspector & Parts List (4 cols on desktop) -->
+      <div class="lg:col-span-4 flex flex-col gap-4">
+        <!-- Active Part Inspector Card -->
+        <div class="rounded-2xl border border-cyan-500/30 bg-slate-900/90 p-5 shadow-xl">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="inspSubsystem" class="text-[11px] font-mono uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              DRIVETRAIN
+            </span>
+            <span id="inspCost" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+              ₹140–₹170
+            </span>
+          </div>
+
+          <h2 id="inspTitle" class="text-xl font-bold text-white leading-snug">
+            12V DC 300 RPM Gear Motor
+          </h2>
+          <p id="inspSpecs" class="text-xs font-mono text-slate-400 mt-1">
+            Center-shaft metal gear • 6mm shaft • ~22mm gearbox nose
+          </p>
+
+          <div class="mt-4 space-y-3 text-sm">
+            <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div class="text-[11px] font-mono text-orange-400 uppercase font-semibold mb-1">
+                Kahan aur Kaise Connect Hai (Connection)
+              </div>
+              <p id="inspConn" class="text-slate-200 text-xs leading-relaxed">
+                Dry Electronics Pod (80mm side) me mount hota hai. Iska ~22mm gearbox nose bulkhead wall ke hole me tight fit hota hai, aur 6mm shaft 45mm height par greased rubber grommet se hokar Wet Tank ke Drive Roller me press-fit hota hai.
+              </p>
+            </div>
+
+            <div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+              <div class="text-[11px] font-mono text-cyan-400 uppercase font-semibold mb-1">
+                Working Role
+              </div>
+              <p id="inspRole" class="text-slate-300 text-xs leading-relaxed">
+                7.4V (2S Li-ion) par chalne se iski speed 300 RPM se ghat kar 180–210 RPM sweet spot par aa jati hai, jo bina jhaag banaye drink ko tezi se thanda karta hai.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Clickable Parts Directory -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Select Part to Highlight in 3D</h3>
+            <span class="text-[11px] text-slate-500 font-mono">12 Parts</span>
+          </div>
+          <div id="partsList" class="grid grid-cols-2 gap-1.5 overflow-y-auto max-h-[260px] pr-1">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 2: CONNECTION MAP & CUTTING SCHEDULE ==================== -->
+  <section id="connections" class="border-t border-slate-800/80 bg-slate-950/50 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono text-cyan-400 uppercase tracking-wider">02 • Blueprint &amp; Fabrication</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Part-by-Part Connection Map &amp; 5mm Sunboard Cuts</h2>
+        <p class="text-slate-400 text-sm mt-1">Electrical wiring loop, mechanical drivetrain alignment, aur bina machine ke 7-panel cutting schedule.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        <!-- Electrical Wiring Blueprint SVG -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-white text-base">Electrical Circuit (7.4V 2S Loop)</h3>
+            <span class="text-xs font-mono text-orange-400">80mm Dry Pod</span>
+          </div>
+          <svg viewBox="0 0 520 210" class="w-full h-auto rounded-xl bg-slate-950 border border-slate-800 p-2">
+            <!-- Battery Pack -->
+            <rect x="25" y="55" width="115" height="95" rx="10" fill="#1E293B" stroke="#475569" stroke-width="2"/>
+            <text x="82" y="92" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle">2S 18650 Pack</text>
+            <text x="82" y="112" fill="#38BDF8" font-size="11" font-family="monospace" text-anchor="middle">7.4V Li-ion</text>
+            <text x="128" y="75" fill="#EF4444" font-size="14" font-weight="bold">+</text>
+            <text x="128" y="138" fill="#94A3B8" font-size="16" font-weight="bold">-</text>
+
+            <!-- Red Wire: Battery + to Rocker Switch -->
+            <path d="M 140 72 L 210 72" stroke="#EF4444" stroke-width="3.5" fill="none"/>
+            <!-- Rocker Switch -->
+            <rect x="210" y="47" width="105" height="50" rx="8" fill="#0F172A" stroke="#F97316" stroke-width="2"/>
+            <text x="262" y="70" fill="#FDBA74" font-size="12" font-weight="bold" text-anchor="middle">Rocker Switch</text>
+            <text x="262" y="86" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">ON / OFF</text>
+
+            <!-- Red Wire: Switch to Motor + -->
+            <path d="M 315 72 L 385 72" stroke="#EF4444" stroke-width="3.5" fill="none"/>
+
+            <!-- Black Wire: Battery - direct to Motor - -->
+            <path d="M 140 132 L 385 132" stroke="#64748B" stroke-width="3.5" fill="none" stroke-dasharray="6,3"/>
+            <text x="262" y="152" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">Direct Return Path (-)</text>
+
+            <!-- 12V Motor -->
+            <rect x="385" y="50" width="115" height="105" rx="10" fill="#1E293B" stroke="#06B6D4" stroke-width="2"/>
+            <text x="442" y="88" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle">12V DC Motor</text>
+            <text x="442" y="106" fill="#22D3EE" font-size="10" font-family="monospace" text-anchor="middle">300 RPM Rated</text>
+            <text x="442" y="124" fill="#4ADE80" font-size="10" font-family="monospace" text-anchor="middle">~195 RPM @7.4V</text>
+
+            <!-- Safety Note -->
+            <text x="260" y="192" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">Safety: Heat-shrink or tape all bare joints • Keep inside 80mm Dry Pod</text>
+          </svg>
+        </div>
+
+        <!-- Mechanical Drivetrain Blueprint SVG -->
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-white text-base">Mechanical Drivetrain &amp; Sealing Path</h3>
+            <span class="text-xs font-mono text-cyan-400">240mm Wet Tank</span>
+          </div>
+          <svg viewBox="0 0 520 210" class="w-full h-auto rounded-xl bg-slate-950 border border-slate-800 p-2">
+            <!-- Bulkhead Wall -->
+            <rect x="135" y="20" width="12" height="165" fill="#E2E8F0"/>
+            <text x="141" y="14" fill="#94A3B8" font-size="10" font-family="monospace" text-anchor="middle">Bulkhead (5mm)</text>
+
+            <!-- Motor -->
+            <rect x="20" y="75" width="95" height="55" rx="6" fill="#F97316"/>
+            <text x="67" y="107" fill="#0F172A" font-size="11" font-weight="bold" text-anchor="middle">12V Motor</text>
+
+            <!-- Gearbox Nose + Grommet -->
+            <rect x="115" y="88" width="20" height="28" fill="#94A3B8"/>
+            <rect x="132" y="92" width="18" height="20" rx="3" fill="#0F172A" stroke="#06B6D4" stroke-width="2"/>
+            <text x="141" y="198" fill="#22D3EE" font-size="10" font-family="monospace" text-anchor="middle">6mm Grommet + Grease (45mm H)</text>
+
+            <!-- Drive Roller -->
+            <rect x="155" y="88" width="230" height="28" rx="6" fill="#0284C7"/>
+            <!-- Rubber bands -->
+            <rect x="180" y="86" width="8" height="32" fill="#0F172A"/>
+            <rect x="225" y="86" width="8" height="32" fill="#0F172A"/>
+            <rect x="270" y="86" width="8" height="32" fill="#0F172A"/>
+            <rect x="315" y="86" width="8" height="32" fill="#0F172A"/>
+            <rect x="355" y="86" width="8" height="32" fill="#0F172A"/>
+            <text x="270" y="106" fill="#FFFFFF" font-size="11" font-weight="bold" text-anchor="middle">Drive Roller (6mm PVC + Bands)</text>
+
+            <!-- Idler Roller (below in top-view) -->
+            <rect x="155" y="142" width="230" height="24" rx="6" fill="#64748B"/>
+            <text x="270" y="158" fill="#F8FAFC" font-size="11" font-weight="bold" text-anchor="middle">Idler Roller (Dowel + Wire Axle)</text>
+
+            <!-- 45mm Gap Arrow -->
+            <line x1="400" y1="102" x2="400" y2="154" stroke="#F97316" stroke-width="2"/>
+            <text x="410" y="132" fill="#FDBA74" font-size="11" font-family="monospace">45mm Gap</text>
+
+            <!-- Lid EVA Foam -->
+            <rect x="185" y="34" width="170" height="18" rx="4" fill="#A855F7" fill-opacity="0.35" stroke="#A855F7" stroke-width="1.5"/>
+            <text x="270" y="47" fill="#E9D5FF" font-size="10" font-weight="bold" text-anchor="middle">Lid EVA Foam (Stops Floating)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- 7-Panel Sunboard Cutting Schedule -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-bold text-white">5mm Sunboard Hand-Cut Panel Schedule</h3>
+          <span class="text-xs font-mono text-amber-300 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
+            Tip: Make 3–4 light passes along a metal ruler so foam edge doesn't crush
+          </span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-950/70 text-xs font-mono uppercase text-slate-400">
+              <tr>
+                <th class="px-5 py-3">Panel Name</th>
+                <th class="px-5 py-3">Dimensions (L × W)</th>
+                <th class="px-5 py-3">Qty</th>
+                <th class="px-5 py-3">Assembly Note</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr class="hover:bg-slate-800/40">
+                <td class="px-5 py-3 font-semibold text-white">Base Plate</td>
+                <td class="px-5 py-3 font-mono text-cyan-300">330 mm × 130 mm</td>
+                <td class="px-5 py-3 font-mono">1</td>
+                <td class="px-5 py-3">All vertical walls sit directly on top</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="px-5 py-3 font-semibold text-white">Long Side Walls</td>
+                <td class="px-5 py-3 font-mono text-cyan-300">330 mm × 120 mm</td>
+                <td class="px-5 py-3 font-mono">2</td>
+                <td class="px-5 py-3">Flush along front and back edges</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="px-5 py-3 font-semibold text-white">End &amp; Bulkhead Walls</td>
+                <td class="px-5 py-3 font-mono text-cyan-300">120 mm × 120 mm</td>
+                <td class="px-5 py-3 font-mono">3</td>
+                <td class="px-5 py-3">Bulkhead glued 80 mm from dry end (bore 6mm shaft hole at 45mm height)</td>
+              </tr>
+              <tr class="hover:bg-slate-800/40">
+                <td class="px-5 py-3 font-semibold text-white">Wet Tank Lid</td>
+                <td class="px-5 py-3 font-mono text-cyan-300">250 mm × 130 mm</td>
+                <td class="px-5 py-3 font-mono">1</td>
+                <td class="px-5 py-3">Tape hinge along rear edge + glue EVA foam strip underneath</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 3: THERMAL ENGINEERING & WORKING PRINCIPLE ==================== -->
+  <section id="principle" class="border-t border-slate-800/80 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono text-cyan-400 uppercase tracking-wider">03 • Thermal Engineering</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Working Principle: Why Forced Convection Wins</h2>
+        <p class="text-slate-400 text-sm mt-1">Indicative cooling time for a 330 ml aluminum can from <strong class="text-white">28°C → 6°C</strong>.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Comparison Bar Chart -->
+        <div class="lg:col-span-6 rounded-2xl border border-slate-800 bg-slate-900/80 p-6 space-y-5">
+          <h3 class="font-bold text-white text-base">Cooling Speed Comparison</h3>
+
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <span class="font-medium text-slate-300">Typical Freezer</span>
+              <span class="font-mono text-slate-400">~40–60 min</span>
+            </div>
+            <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div class="h-full bg-slate-500 rounded-full" style="width: 95%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <span class="font-medium text-slate-300">Static Ice Bucket</span>
+              <span class="font-mono text-cyan-400">~15–20 min</span>
+            </div>
+            <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+              <div class="h-full bg-cyan-600 rounded-full" style="width: 42%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <span class="font-bold text-white">Rapid Drink Chiller (Forced Convection)</span>
+              <span class="font-mono font-bold text-orange-400">1–1.5 min</span>
+            </div>
+            <div class="w-full h-4 bg-slate-950 rounded-full overflow-hidden border border-orange-500/40">
+              <div class="h-full bg-gradient-to-r from-orange-500 to-amber-400 rounded-full" style="width: 7%"></div>
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-400 pt-2 border-t border-slate-800">
+            Pro Tip: 50/50 crushed ice-water slurry me <strong class="text-cyan-300">1 chammach namak (salt)</strong> dalne se freezing point 0°C se niche gir jata hai aur cooling aur tez ho jati hai.
+          </p>
+        </div>
+
+        <!-- 4 Physics Principles Cards -->
+        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div class="text-cyan-400 font-mono text-xs mb-1">01 • BOUNDARY LAYER</div>
+            <h4 class="font-bold text-white text-sm mb-1">Strips Insulating Warm Layer</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">Static ice bath me can ke chaaron taraf garm pani ki layer jam jati hai. Active spinning us layer ko lagatar hata kar fresh 0°C ice-water contact me laata hai.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div class="text-cyan-400 font-mono text-xs mb-1">02 • INTERNAL MIXING</div>
+            <h4 class="font-bold text-white text-sm mb-1">Agitates Liquid Inside</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">Can ghumne se andar ka garm liquid lagatar thandi metal wall se takrata hai, jisse center se bahar tak barabar cooling hoti hai.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div class="text-orange-400 font-mono text-xs mb-1">03 • RPM SWEET SPOT</div>
+            <h4 class="font-bold text-white text-sm mb-1">180–210 RPM = Zero Foam</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">12V 300 RPM motor ko 7.4V (2S) par chalane se perfect 180–210 RPM milta hai—na soda me jhaag (foam) banta hai, na can slip/hydroplane hoti hai.</p>
+          </div>
+          <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+            <div class="text-purple-400 font-mono text-xs mb-1">04 • BUOYANCY FIX</div>
+            <h4 class="font-bold text-white text-sm mb-1">EVA Foam Downward Grip</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">Sealed can pani me tairti (float) hai. Dhakkan ke niche chipka soft EVA foam can ko halka daba kar dono rollers par chipkaye rakhta hai.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 4: BILL OF MATERIALS & COST CALCULATOR ==================== -->
+  <section id="bom" class="border-t border-slate-800/80 bg-slate-950/50 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+        <div>
+          <span class="text-xs font-mono text-cyan-400 uppercase tracking-wider">04 • Bill of Materials (INR)</span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">Complete Cost Breakdown &amp; Calculator</h2>
+          <p class="text-slate-400 text-sm mt-1">Indian market local &amp; online component pricing (Core Build: ₹500–₹590).</p>
+        </div>
+
+        <!-- Interactive Phase 2 Toggle -->
+        <label class="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl bg-slate-900 border border-amber-500/40 cursor-pointer select-none">
+          <input id="bomSmartCheck" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" />
+          <span class="text-sm font-semibold text-amber-300">Include Phase 2 Smart 4°C Auto-Shutoff (+₹450–₹650)</span>
+        </label>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-950/80 text-xs font-mono uppercase text-slate-400">
+              <tr>
+                <th class="px-5 py-3.5">Subsystem</th>
+                <th class="px-5 py-3.5">Part Specification</th>
+                <th class="px-5 py-3.5">Qty</th>
+                <th class="px-5 py-3.5 text-right">Est. Price (INR)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70 text-slate-300">
+              <tr>
+                <td class="px-5 py-3.5 font-semibold text-white">Drive Motor</td>
+                <td class="px-5 py-3.5">12V DC 300 RPM center-shaft metal gear (6mm shaft)</td>
+                <td class="px-5 py-3.5 font-mono">1</td>
+                <td class="px-5 py-3.5 font-mono text-right text-emerald-400">₹140 – ₹170</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3.5 font-semibold text-white">Power Source</td>
+                <td class="px-5 py-3.5">2× 18650 3.7V Li-ion cells + 2S holder with rocker switch</td>
+                <td class="px-5 py-3.5 font-mono">1 set</td>
+                <td class="px-5 py-3.5 font-mono text-right text-emerald-400">₹200 – ₹270</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3.5 font-semibold text-white">Enclosure</td>
+                <td class="px-5 py-3.5">5mm Sunboard (PVC foam sheet) — waterproof &amp; light</td>
+                <td class="px-5 py-3.5 font-mono">1 sheet</td>
+                <td class="px-5 py-3.5 font-mono text-right text-emerald-400">₹70</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3.5 font-semibold text-white">Sealing</td>
+                <td class="px-5 py-3.5">Clear silicone sealant + Fevi Kwik + 6mm rubber grommet</td>
+                <td class="px-5 py-3.5 font-mono">1 pack</td>
+                <td class="px-5 py-3.5 font-mono text-right text-emerald-400">₹60</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3.5 font-semibold text-white">Roller Kit</td>
+                <td class="px-5 py-3.5">6mm ID PVC tube, rubber bands, smooth dowel &amp; wire rod</td>
+                <td class="px-5 py-3.5 font-mono">1 kit</td>
+                <td class="px-5 py-3.5 font-mono text-right text-emerald-400">₹30</td>
+              </tr>
+              <tr>
+                <td class="px-5 py-3.5 font-semibold text-white">Hand Tools</td>
+                <td class="px-5 py-3.5">Snap-off utility knife, metal ruler, Phillips screwdriver</td>
+                <td class="px-5 py-3.5 font-mono">1 set</td>
+                <td class="px-5 py-3.5 font-mono text-right text-emerald-400">~₹20 (knife)</td>
+              </tr>
+              <!-- Optional Phase 2 Row -->
+              <tr id="bomSmartRow" class="hidden bg-amber-500/5">
+                <td class="px-5 py-3.5 font-semibold text-amber-300">Phase 2 Smart Add-on</td>
+                <td class="px-5 py-3.5 text-amber-100/90">Arduino / ESP32 + Waterproof DS18B20 Probe + 5V Relay Module (4°C Auto-Shutoff)</td>
+                <td class="px-5 py-3.5 font-mono text-amber-300">1 kit</td>
+                <td class="px-5 py-3.5 font-mono text-right text-amber-300">+₹450 – ₹650</td>
+              </tr>
+            </tbody>
+            <tfoot class="bg-slate-950 border-t-2 border-slate-700">
+              <tr>
+                <td colspan="3" class="px-5 py-4 font-bold text-white text-base">
+                  Estimated Total Project Cost
+                  <span id="bomTotalLabel" class="text-xs font-normal text-slate-400 ml-2">(Core Mechanical Chiller)</span>
+                </td>
+                <td id="bomTotalPrice" class="px-5 py-4 font-mono font-extrabold text-xl text-right text-cyan-400">
+                  ₹500 – ₹590
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SECTION 5: ASSEMBLY STEPS & TROUBLESHOOTING ==================== -->
+  <section id="assembly" class="border-t border-slate-800/80 py-14">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="mb-8">
+        <span class="text-xs font-mono text-cyan-400 uppercase tracking-wider">05 • Step-by-Step Build &amp; QA</span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">5-Step Tool-Free Assembly &amp; Troubleshooting</h2>
+      </div>
+
+      <!-- 5 Steps -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-10">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono font-bold flex items-center justify-center mb-3">1</div>
+          <h3 class="font-bold text-white text-sm mb-1">Hand-Cut Sunboard</h3>
+          <p class="text-xs text-slate-400">Metal ruler ke saath 3–4 light passes me 7 pieces kaat lo (330×130 base, walls, bulkhead, lid).</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono font-bold flex items-center justify-center mb-3">2</div>
+          <h3 class="font-bold text-white text-sm mb-1">Zero-Drill Holes</h3>
+          <p class="text-xs text-slate-400">Bulkhead par 45mm height par pechkas ghuma kar hole banao, 6mm greased grommet &amp; 22mm nose fit karo.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono font-bold flex items-center justify-center mb-3">3</div>
+          <h3 class="font-bold text-white text-sm mb-1">Seal &amp; 10-Min Test</h3>
+          <p class="text-xs text-slate-400">Fevi Kwik se 90° tack karo, andar silicone fillet lagao, aur electronics se pehle 10-min pani bhar kar leak test karo.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono font-bold flex items-center justify-center mb-3">4</div>
+          <h3 class="font-bold text-white text-sm mb-1">Parallel Rollers</h3>
+          <p class="text-xs text-slate-400">Drive roller (PVC + rubber bands) aur Idler roller (dowel + wire rod) ko exactly 45mm gap par set karo.</p>
+        </div>
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono font-bold flex items-center justify-center mb-3">5</div>
+          <h3 class="font-bold text-white text-sm mb-1">2S Wiring &amp; EVA Lid</h3>
+          <p class="text-xs text-slate-400">Battery (+) → Switch → Motor (+) jodo, tape hinge se lid lagao, aur niche EVA foam strip chipka do.</p>
+        </div>
+      </div>
+
+      <!-- Troubleshooting Quick Reference -->
+      <h3 class="font-bold text-white text-lg mb-4">Troubleshooting Quick Reference</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div class="text-orange-400 font-semibold text-sm mb-1">Can slips on roller?</div>
+          <p class="text-xs text-slate-400">Drive roller par extra rubber bands lagao ya lid ke niche thoda mota EVA foam lagao.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div class="text-orange-400 font-semibold text-sm mb-1">Shaft hole seeps water?</div>
+          <p class="text-xs text-slate-400">6mm rubber grommet ko nikal kar silicone grease ke saath dobara tight re-seat karo.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div class="text-orange-400 font-semibold text-sm mb-1">Motor stalls in ice?</div>
+          <p class="text-xs text-slate-400">Barf ko aur bareek crush karo aur 50/50 ice-water slurry maintain rakho.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+          <div class="text-orange-400 font-semibold text-sm mb-1">Slow chilling (&gt;90s)?</div>
+          <p class="text-xs text-slate-400">Ice-water bath me 1 spoon namak (salt) daal do taaki temperature 0°C se niche gir jaye.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-8 text-center text-xs text-slate-500 font-mono">
+    Rapid Drink Chiller (Prototype v1.0) • DIY Engineering Report by Akhil • Interactive 3D CAD &amp; Thermal Simulation
+  </footer>
+
+  <!-- ==================== THREE.JS 3D PROTOTYPE & SIMULATION ENGINE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. PART METADATA DATABASE (Name, Specs, Connection, Role, Cost, Explode)
+    // =========================================================================
+    const PARTS_DATA = {
+      motor: {
+        name: "12V DC 300 RPM Gear Motor",
+        subsystem: "Drive Motor",
+        specs: "Center-shaft metal gear • 6mm shaft • ~22mm gearbox nose",
+        connection: "80mm Dry Pod me mount hota hai. Iska ~22mm gearbox nose bulkhead wall ke hole me tight fit hota hai, aur 6mm shaft 45mm height par rubber grommet se hokar Wet Tank ke Drive Roller me press-fit hota hai.",
+        role: "7.4V (2S pack) par under-volt hokar exactly 180–210 RPM deta hai, jo bina foam banaye rapid forced-convection cooling karta hai.",
+        cost: "₹140–₹170",
+        explode: { x: -4.5, y: 0, z: 0 }
+      },
+      grommet: {
+        name: "6mm Grommet & Silicone Seal",
+        subsystem: "Waterproofing",
+        specs: "6mm rubber grommet + silicone grease + clear silicone fillets",
+        connection: "Bulkhead wall ke 45mm height wale hole me tight press-fit hota hai. Saare wet tank corners par silicone ki continuous bead lagi hoti hai.",
+        role: "Wet Ice-Slurry Tank ka pani 80mm Dry Electronics Pod me jaane se rokta hai (10-min leak test verified).",
+        cost: "₹60 (pack)",
+        explode: { x: -1.5, y: 0, z: 0 }
+      },
+      batteryPack: {
+        name: "2S 18650 (7.4V) Battery Pack",
+        subsystem: "Power Source",
+        specs: "2× 3.7V Li-ion cells in series (7.4V) + 2S holder",
+        connection: "80mm Dry Pod ke base par fix hota hai. Red (+) wire Rocker Switch me jata hai aur Black (-) wire seedha Motor (-) se connect hota hai.",
+        role: "Portable DC power supply jo 12V motor ko ideal 180–210 RPM speed band me chalati hai.",
+        cost: "₹200–₹270",
+        explode: { x: -5.5, y: 2.5, z: 3.5 }
+      },
+      rockerSwitch: {
+        name: "Rocker Power Switch",
+        subsystem: "Power Control",
+        specs: "SPST ON/OFF Rocker Switch",
+        connection: "Dry Pod ke top/side panel me cut-out par snap-fit hota hai. Battery (+) aur Motor (+) ke beech series me wired hai.",
+        role: "Chiller motor ko easily ON/OFF karne ka main control switch.",
+        cost: "Included in Power Set",
+        explode: { x: -5.0, y: 5.0, z: -3.5 }
+      },
+      wiring: {
+        name: "2S Power Wiring Loop",
+        subsystem: "Electrical",
+        specs: "Red (+) & Black (-) insulated wires + heat-shrink/tape",
+        connection: "Simple Loop: Battery (+) → Rocker Switch → Motor (+); Return Path: Battery (-) → Motor (-) directly.",
+        role: "Safe, short-circuit-free current delivery inside the dry electronics pod.",
+        cost: "Included",
+        explode: { x: -4.0, y: 3.5, z: 0 }
+      },
+      driveRoller: {
+        name: "Drive Roller (Powered)",
+        subsystem: "Drivetrain",
+        specs: "6mm ID PVC tube (~220mm long) + 5 rubber bands",
+        connection: "Wet Tank ke andar 45mm height par motor ke 6mm metal shaft par tight press-fit hota hai.",
+        role: "Motor ka torque drink container tak transfer karta hai; rubber bands gili can par high-grip traction dete hain.",
+        cost: "₹30 (Roller Kit)",
+        explode: { x: 2.0, y: 0, z: -4.0 }
+      },
+      idlerRoller: {
+        name: "Idler Roller (Free-Spinning)",
+        subsystem: "Drivetrain",
+        specs: "Smooth dowel/PVC pipe + stiff wire rod axle",
+        connection: "Drive roller se horizontally 45mm door set hota hai. Wire rod dono end walls se poke hokar bahar hot-glue/silicone se seal hoti hai.",
+        role: "66mm cans aur 500ml bottles ko bina kisi adapter ke cradle aur smooth support deta hai.",
+        cost: "Included in Roller Kit",
+        explode: { x: 2.0, y: 0, z: 4.5 }
+      },
+      drink: {
+        name: "Drink Container (330ml / 500ml)",
+        subsystem: "Payload",
+        specs: "330ml Aluminum Can (66mm dia) or 500ml PET Bottle",
+        connection: "Dono parallel rollers (45mm spacing) ke upar rest karta hai aur upar se Lid ke EVA foam se halka press rehta hai.",
+        role: "180–210 RPM par ghum kar 60–90 seconds me 28°C se 6°C tak thanda hota hai.",
+        cost: "Universal Fit",
+        explode: { x: 2.0, y: 6.0, z: 0 }
+      },
+      lidGroup: {
+        name: "Hinged Wet Tank Lid + EVA Foam",
+        subsystem: "Enclosure & Grip",
+        specs: "250 × 130 × 5mm Sunboard + Tape Hinge + Soft EVA Foam",
+        connection: "Wet Tank ke piche wale edge par strong tape hinge se juda hai. Niche center me soft EVA foam strip chipki hai.",
+        role: "Critical Field Fix: Band can ko pani me float hone se rokta hai aur rollers par daba kar traction banata hai.",
+        cost: "Part of ₹70 Sheet",
+        explode: { x: 1.0, y: 9.5, z: 0 }
+      },
+      bulkhead: {
+        name: "Bulkhead Partition Wall",
+        subsystem: "Enclosure",
+        specs: "120 × 120 × 5mm Sunboard (80mm from dry end)",
+        connection: "Base plate aur dono side walls se Fevi Kwik + Silicone se 90° par sealed. Beech me 45mm height par 6mm grommet hole hai.",
+        role: "80mm Dry Electronics Pod aur 240mm Wet Ice-Slurry Tank ko completely separate rakhta hai.",
+        cost: "Part of ₹70 Sheet",
+        explode: { x: -1.5, y: 4.0, z: 0 }
+      },
+      shellWalls: {
+        name: "5mm Sunboard Outer Shell",
+        subsystem: "Enclosure",
+        specs: "330×130 Base + 2×(330×120) Sides + 2×(120×120) Ends",
+        connection: "Saari vertical walls Base Plate ke upar 90° par Fevi Kwik se tack aur Wet Tank me silicone se waterproofed hain.",
+        role: "Lightweight, waterproof, aur bina kisi machine ke sirf cutter se banne wala sturdy body frame.",
+        cost: "₹70 (1 Sheet)",
+        explode: { x: 0, y: -3.5, z: 0 }
+      },
+      smartAddon: {
+        name: "Phase 2 Smart 4°C Auto-Shutoff",
+        subsystem: "Optional Upgrade",
+        specs: "Arduino/ESP32 + Waterproof DS18B20 Probe + 5V Relay",
+        connection: "Controller aur 5V Relay Dry Pod me lagte hain (motor power line cut karne ke liye); DS18B20 probe bulkhead ke upar se Wet Tank me dip hota hai.",
+        role: "Drink/bath 4°C pahunchte hi motor ko automatically band kar deta hai.",
+        cost: "+₹450–₹650",
+        explode: { x: -3.0, y: 7.5, z: 4.5 }
+      }
+    };
+
+    // =========================================================================
+    // 2. SIMULATION STATE
+    // =========================================================================
+    const state = {
+      isRunning: false,
+      lidClosed: true,
+      drinkType: 'can', // 'can' | 'bottle'
+      saltAdded: false,
+      simSpeed: 10,     // 1x or 10x
+      viewMode: 'solid', // 'solid' | 'xray' | 'wiring'
+      smartEnabled: false,
+      explodeAmount: 0, // 0 to 1
+      drinkTemp: 28.0,
+      bathTemp: 0.5,
+      elapsedSec: 0,
+      currentRpm: 0,
+      selectedPartId: 'motor',
+      tourActive: false,
+      tourTimer: 0
+    };
+
+    // Three.js Globals
+    let scene, camera, renderer, raycaster, mouse;
+    let partGroups = {};
+    let clickableMeshes = [];
+    let iceCubes = [];
+    let swirlParticles, swirlGeo;
+    let waterMesh;
+    let canGroup, bottleGroup;
+    let lidPivot;
+    let shellMaterials = [];
+    let nonWiringMaterials = [];
+
+    // Custom Orbit Camera State
+    const camState = {
+      theta: 0.65,
+      phi: 1.05,
+      radius: 46,
+      target: new THREE.Vector3(0, 5.5, 0),
+      isDragging: false,
+      prevX: 0,
+      prevY: 0,
+      pointerDownX: 0,
+      pointerDownY: 0
+    };
+
+    // =========================================================================
+    // 3. INITIALIZE THREE.JS SCENE
+    // =========================================================================
+    function init3D() {
+      const container = document.getElementById('canvas-container');
+      try {
+        scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x070B14, 0.008);
+
+        camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.5, 250);
+        updateCameraPosition();
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        raycaster = new THREE.Raycaster();
+        mouse = new THREE.Vector2();
+
+        // Lights
+        const ambient = new THREE.AmbientLight(0xdbeafe, 0.65);
+        scene.add(ambient);
+
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.05);
+        keyLight.position.set(22, 38, 25);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x06b6d4, 0.55);
+        rimLight.position.set(-28, 18, -20);
+        scene.add(rimLight);
+
+        const warmFill = new THREE.PointLight(0xf97316, 0.35, 60);
+        warmFill.position.set(-15, 14, 15);
+        scene.add(warmFill);
+
+        // Engineering Grid Floor
+        const grid = new THREE.GridHelper(90, 45, 0x1e3a5f, 0x0f172a);
+        grid.position.y = -0.05;
+        scene.add(grid);
+
+        // Build all 3D parts
+        buildChillerModel();
+
+        // Events
+        setupPointerEvents(container);
+        window.addEventListener('resize', onWindowResize);
+
+        // Highlight default part
+        selectPart('motor', false);
+
+      } catch (err) {
+        console.error("WebGL Init Error:", err);
+        document.getElementById('webglFallback').classList.remove('hidden');
+      }
+    }
+
+    // Helper to register clickable mesh with a partId
+    function registerPartMesh(mesh, partId, isShell = false, isWiring = false) {
+      mesh.userData.partId = partId;
+      clickableMeshes.push(mesh);
+      if (isShell && mesh.material) shellMaterials.push(mesh.material);
+      if (!isWiring && mesh.material) nonWiringMaterials.push(mesh.material);
+    }
+
+    // =========================================================================
+    // 4. BUILD PROPORTIONAL 3D CAD MODEL (1 unit = 10mm)
+    //    Outer: 33.0 (X) x 12.5 (Y) x 13.0 (Z)
+    //    Dry Pod: X = -16.0 to -8.0 (80mm) | Bulkhead: X = -8.25 (5mm)
+    //    Wet Tank: X = -8.0 to +16.0 (240mm)
+    // =========================================================================
+    function buildChillerModel() {
+      // Reusable Materials
+      const sunboardMat = () => new THREE.MeshStandardMaterial({
+        color: 0xf1f5f9, roughness: 0.45, metalness: 0.05, transparent: true, opacity: 1.0
+      });
+      const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.8 });
+      const brightMetalMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.9 });
+      const orangeMotorMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4, metalness: 0.2 });
+      const rubberMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9, metalness: 0.05 });
+      const pvcBlueMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.35, metalness: 0.1 });
+      const dowelMat = new THREE.MeshStandardMaterial({ color: 0xd6b38c, roughness: 0.7, metalness: 0.05 });
+      const batteryMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.2 });
+      const evaFoamMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.85, metalness: 0.0 });
+      const redWireMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, emissive: 0x450a0a });
+      const blackWireMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 });
+
+      // 1. OUTER SHELL (Base + 2 Long Side Walls + 2 End Walls)
+      const shellGroup = new THREE.Group();
+      const baseGeo = new THREE.BoxGeometry(33.0, 0.5, 13.0);
+      const baseMesh = new THREE.Mesh(baseGeo, sunboardMat());
+      baseMesh.position.set(0, 0.25, 0);
+      baseMesh.receiveShadow = true;
+      registerPartMesh(baseMesh, 'shellWalls', true, false);
+      shellGroup.add(baseMesh);
+
+      // Front & Back Long Side Walls (330 x 120 x 5mm)
+      const sideGeo = new THREE.BoxGeometry(33.0, 12.0, 0.5);
+      const frontWall = new THREE.Mesh(sideGeo, sunboardMat());
+      frontWall.position.set(0, 6.5, 6.25);
+      registerPartMesh(frontWall, 'shellWalls', true, false);
+      shellGroup.add(frontWall);
+
+      const backWall = new THREE.Mesh(sideGeo, sunboardMat());
+      backWall.position.set(0, 6.5, -6.25);
+      registerPartMesh(backWall, 'shellWalls', true, false);
+      shellGroup.add(backWall);
+
+      // Left (Dry) & Right (Wet) End Walls (120 x 120 x 5mm)
+      const endGeo = new THREE.BoxGeometry(0.5, 12.0, 12.0);
+      const dryEndWall = new THREE.Mesh(endGeo, sunboardMat());
+      dryEndWall.position.set(-16.25, 6.5, 0);
+      registerPartMesh(dryEndWall, 'shellWalls', true, false);
+      shellGroup.add(dryEndWall);
+
+      const wetEndWall = new THREE.Mesh(endGeo, sunboardMat());
+      wetEndWall.position.set(16.25, 6.5, 0);
+      registerPartMesh(wetEndWall, 'shellWalls', true, false);
+      shellGroup.add(wetEndWall);
+
+      scene.add(shellGroup);
+      partGroups.shellWalls = { group: shellGroup, basePos: shellGroup.position.clone() };
+
+      // 2. BULKHEAD PARTITION WALL (120 x 120 x 5mm, 80mm from dry end => X = -8.0)
+      const bulkheadGroup = new THREE.Group();
+      const bulkMesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 12.0, 12.0), sunboardMat());
+      bulkMesh.position.set(-8.0, 6.5, 0);
+      registerPartMesh(bulkMesh, 'bulkhead', true, false);
+      bulkheadGroup.add(bulkMesh);
+      scene.add(bulkheadGroup);
+      partGroups.bulkhead = { group: bulkheadGroup, basePos: bulkheadGroup.position.clone() };
+
+      // 3. 6MM WATERTIGHT GROMMET & SILICONE FILLET SEAMS
+      const grommetGroup = new THREE.Group();
+      const grommetMesh = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.18, 12, 24), rubberMat);
+      grommetMesh.rotation.y = Math.PI / 2;
+      grommetMesh.position.set(-7.7, 4.5, -2.25);
+      registerPartMesh(grommetMesh, 'grommet', false, false);
+      grommetGroup.add(grommetMesh);
+
+      // Translucent cyan-tinted silicone fillet strips along wet tank floor edges
+      const silMat = new THREE.MeshStandardMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.55, roughness: 0.2 });
+      const sil1 = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.3, 0.3), silMat);
+      sil1.position.set(4.0, 0.65, 5.85);
+      registerPartMesh(sil1, 'grommet', false, false);
+      grommetGroup.add(sil1);
+
+      const sil2 = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.3, 0.3), silMat);
+      sil2.position.set(4.0, 0.65, -5.85);
+      registerPartMesh(sil2, 'grommet', false, false);
+      grommetGroup.add(sil2);
+
+      scene.add(grommetGroup);
+      partGroups.grommet = { group: grommetGroup, basePos: grommetGroup.position.clone() };
+
+      // 4. 12V DC 300 RPM CENTER-SHAFT METAL GEAR MOTOR (at Y = 4.5, Z = -2.25)
+      const motorGroup = new THREE.Group();
+      // Main motor body
+      const motorBody = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 4.5, 24), orangeMotorMat);
+      motorBody.rotation.z = Math.PI / 2;
+      motorBody.position.set(-12.2, 4.5, -2.25);
+      registerPartMesh(motorBody, 'motor', false, true);
+      motorGroup.add(motorBody);
+
+      // Gearbox nose (~22mm dia => radius 1.1)
+      const gearNose = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 2.0, 24), darkMetalMat);
+      gearNose.rotation.z = Math.PI / 2;
+      gearNose.position.set(-9.0, 4.5, -2.25);
+      registerPartMesh(gearNose, 'motor', false, true);
+      motorGroup.add(gearNose);
+
+      // 6mm Metal Shaft protruding through bulkhead
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.6, 16), brightMetalMat);
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.set(-7.1, 4.5, -2.25);
+      registerPartMesh(shaft, 'motor', false, true);
+      motorGroup.add(shaft);
+
+      scene.add(motorGroup);
+      partGroups.motor = { group: motorGroup, basePos: motorGroup.position.clone() };
+
+      // 5. 2S 18650 (7.4V) BATTERY PACK IN HOLDER (in Dry Pod)
+      const batGroup = new THREE.Group();
+      const holder = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.2, 4.0), rubberMat);
+      holder.position.set(-12.1, 1.6, 2.8);
+      registerPartMesh(holder, 'batteryPack', false, true);
+      batGroup.add(holder);
+
+      const cell1 = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 6.2, 18), batteryMat);
+      cell1.rotation.z = Math.PI / 2;
+      cell1.position.set(-12.1, 2.1, 1.9);
+      registerPartMesh(cell1, 'batteryPack', false, true);
+      batGroup.add(cell1);
+
+      const cell2 = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 6.2, 18), batteryMat);
+      cell2.rotation.z = Math.PI / 2;
+      cell2.position.set(-12.1, 2.1, 3.7);
+      registerPartMesh(cell2, 'batteryPack', false, true);
+      batGroup.add(cell2);
+
+      scene.add(batGroup);
+      partGroups.batteryPack = { group: batGroup, basePos: batGroup.position.clone() };
+
+      // 6. ROCKER SWITCH (Mounted on Dry Pod)
+      const switchGroup = new THREE.Group();
+      const swBase = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.2, 1.4), rubberMat);
+      swBase.position.set(-12.5, 9.8, -5.6);
+      registerPartMesh(swBase, 'rockerSwitch', false, true);
+      switchGroup.add(swBase);
+
+      const swToggle = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.7, 0.8), new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.3 }));
+      swToggle.position.set(-12.5, 10.5, -5.6);
+      swToggle.rotation.z = 0.2;
+      registerPartMesh(swToggle, 'rockerSwitch', false, true);
+      switchGroup.add(swToggle);
+
+      scene.add(switchGroup);
+      partGroups.rockerSwitch = { group: switchGroup, basePos: switchGroup.position.clone() };
+
+      // 7. 3D WIRING LOOP (Red + to Switch to Motor, Black - direct to Motor)
+      const wiringGroup = new THREE.Group();
+      function makeWire(points, mat) {
+        const curve = new THREE.CatmullRomCurve3(points);
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.14, 8, false), mat);
+        registerPartMesh(tube, 'wiring', false, true);
+        return tube;
+      }
+      // Battery (+) -> Rocker Switch
+      wiringGroup.add(makeWire([
+        new THREE.Vector3(-15.0, 2.5, 2.0),
+        new THREE.Vector3(-15.2, 6.5, -2.0),
+        new THREE.Vector3(-13.2, 9.5, -5.2)
+      ], redWireMat));
+      // Rocker Switch -> Motor (+)
+      wiringGroup.add(makeWire([
+        new THREE.Vector3(-11.8, 9.5, -5.2),
+        new THREE.Vector3(-11.8, 7.2, -4.0),
+        new THREE.Vector3(-14.2, 5.2, -2.25)
+      ], redWireMat));
+      // Battery (-) -> Motor (-) Direct
+      wiringGroup.add(makeWire([
+        new THREE.Vector3(-15.0, 2.2, 3.6),
+        new THREE.Vector3(-15.2, 3.2, 0.5),
+        new THREE.Vector3(-14.2, 4.0, -2.25)
+      ], blackWireMat));
+
+      scene.add(wiringGroup);
+      partGroups.wiring = { group: wiringGroup, basePos: wiringGroup.position.clone() };
+
+      // 8. DRIVE ROLLER (220mm long PVC tube + 5 Rubber Bands, at Y=4.5, Z=-2.25)
+      const driveGroup = new THREE.Group();
+      driveGroup.position.set(4.0, 4.5, -2.25);
+
+      const driveTube = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 22.0, 24), pvcBlueMat);
+      driveTube.rotation.z = Math.PI / 2;
+      registerPartMesh(driveTube, 'driveRoller', false, false);
+      driveGroup.add(driveTube);
+
+      // 5 Rubber bands for grip
+      [-8.5, -4.2, 0, 4.2, 8.5].forEach(xPos => {
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.65, 24), rubberMat);
+        band.rotation.z = Math.PI / 2;
+        band.position.x = xPos;
+        registerPartMesh(band, 'driveRoller', false, false);
+        driveGroup.add(band);
+      });
+
+      scene.add(driveGroup);
+      partGroups.driveRoller = { group: driveGroup, basePos: driveGroup.position.clone() };
+
+      // 9. IDLER ROLLER (45mm horizontally from Drive Roller => Z = +2.25, Y = 4.5)
+      const idlerGroup = new THREE.Group();
+      idlerGroup.position.set(4.0, 4.5, 2.25);
+
+      const idlerTube = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 22.0, 24), dowelMat);
+      idlerTube.rotation.z = Math.PI / 2;
+      registerPartMesh(idlerTube, 'idlerRoller', false, false);
+      idlerGroup.add(idlerTube);
+
+      // Stiff wire axle through end walls
+      const wireAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 25.0, 12), brightMetalMat);
+      wireAxle.rotation.z = Math.PI / 2;
+      registerPartMesh(wireAxle, 'idlerRoller', false, false);
+      idlerGroup.add(wireAxle);
+
+      scene.add(idlerGroup);
+      partGroups.idlerRoller = { group: idlerGroup, basePos: idlerGroup.position.clone() };
+
+      // 10. DRINK CONTAINER (Toggleable 330ml Aluminum Can & 500ml PET Bottle)
+      const drinkGroup = new THREE.Group();
+      drinkGroup.position.set(4.0, 7.9, 0);
+
+      // 330ml Aluminum Can (66mm dia => radius 3.3, length 11.5)
+      canGroup = new THREE.Group();
+      const canMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.25, metalness: 0.75 });
+      const canBody = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 11.5, 32), canMat);
+      canBody.rotation.z = Math.PI / 2;
+      registerPartMesh(canBody, 'drink', false, false);
+      canGroup.add(canBody);
+
+      // White stripe on can so rotation is clearly visible!
+      const canStripe = new THREE.Mesh(new THREE.CylinderGeometry(3.33, 3.33, 2.2, 32, 1, true, 0, Math.PI * 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+      canStripe.rotation.z = Math.PI / 2;
+      registerPartMesh(canStripe, 'drink', false, false);
+      canGroup.add(canStripe);
+
+      const canTop = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.3, 0.5, 24), brightMetalMat);
+      canTop.rotation.z = Math.PI / 2;
+      canTop.position.x = 6.0;
+      registerPartMesh(canTop, 'drink', false, false);
+      canGroup.add(canTop);
+
+      const canBot = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.0, 0.5, 24), brightMetalMat);
+      canBot.rotation.z = Math.PI / 2;
+      canBot.position.x = -6.0;
+      registerPartMesh(canBot, 'drink', false, false);
+      canGroup.add(canBot);
+      drinkGroup.add(canGroup);
+
+      // 500ml PET Bottle (65mm dia => radius 3.25, length 19.5)
+      bottleGroup = new THREE.Group();
+      const petMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.75, roughness: 0.15, metalness: 0.1 });
+      const botBody = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 14.0, 28), petMat);
+      botBody.rotation.z = Math.PI / 2;
+      botBody.position.x = -1.5;
+      registerPartMesh(botBody, 'drink', false, false);
+      bottleGroup.add(botBody);
+
+      const botLabel = new THREE.Mesh(new THREE.CylinderGeometry(3.25, 3.25, 4.5, 28, 1, true, 0, Math.PI), new THREE.MeshStandardMaterial({ color: 0x0284c7, side: THREE.DoubleSide }));
+      botLabel.rotation.z = Math.PI / 2;
+      botLabel.position.x = -1.5;
+      registerPartMesh(botLabel, 'drink', false, false);
+      bottleGroup.add(botLabel);
+
+      const botNeck = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 3.2, 4.0, 24), petMat);
+      botNeck.rotation.z = Math.PI / 2;
+      botNeck.position.x = 7.5;
+      registerPartMesh(botNeck, 'drink', false, false);
+      bottleGroup.add(botNeck);
+
+      const botCap = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 1.4, 20), new THREE.MeshStandardMaterial({ color: 0x0ea5e9 }));
+      botCap.rotation.z = Math.PI / 2;
+      botCap.position.x = 10.0;
+      registerPartMesh(botCap, 'drink', false, false);
+      bottleGroup.add(botCap);
+
+      bottleGroup.visible = false;
+      drinkGroup.add(bottleGroup);
+
+      scene.add(drinkGroup);
+      partGroups.drink = { group: drinkGroup, basePos: drinkGroup.position.clone() };
+
+      // 11. HINGED WET TANK LID (250 x 130 x 5mm) + EVA FOAM STRIP
+      lidPivot = new THREE.Group();
+      lidPivot.position.set(4.0, 12.5, -6.5); // Rear edge hinge
+
+      const lidBoard = new THREE.Mesh(new THREE.BoxGeometry(25.0, 0.5, 13.0), sunboardMat());
+      lidBoard.position.set(0, 0.25, 6.5);
+      registerPartMesh(lidBoard, 'lidGroup', true, false);
+      lidPivot.add(lidBoard);
+
+      // Soft EVA Foam Strip glued under the lid to press drink onto rollers
+      const evaStrip = new THREE.Mesh(new THREE.BoxGeometry(16.0, 1.3, 4.0), evaFoamMat);
+      evaStrip.position.set(0, -0.65, 6.5);
+      registerPartMesh(evaStrip, 'lidGroup', false, false);
+      lidPivot.add(evaStrip);
+
+      scene.add(lidPivot);
+      partGroups.lidGroup = { group: lidPivot, basePos: lidPivot.position.clone() };
+
+      // 12. ICE-WATER SLURRY + FLOATING ICE CUBES + CONVECTION PARTICLES
+      const waterGeo = new THREE.BoxGeometry(23.6, 6.8, 11.6);
+      const waterMat = new THREE.MeshStandardMaterial({
+        color: 0x06b6d4, transparent: true, opacity: 0.25, roughness: 0.1, metalness: 0.1
+      });
+      waterMesh = new THREE.Mesh(waterGeo, waterMat);
+      waterMesh.position.set(4.0, 4.0, 0);
+      scene.add(waterMesh);
+
+      // Crushed Ice Cubes
+      const iceMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.72, roughness: 0.2 });
+      const iceGeo = new THREE.BoxGeometry(1.1, 1.1, 1.1);
+      for (let i = 0; i < 28; i++) {
+        const cube = new THREE.Mesh(iceGeo, iceMat);
+        cube.position.set(
+          -6.5 + Math.random() * 21.0,
+          1.2 + Math.random() * 5.2,
+          -4.8 + Math.random() * 9.6
+        );
+        cube.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+        cube.userData.baseY = cube.position.y;
+        cube.userData.phase = Math.random() * Math.PI * 2;
+        scene.add(cube);
+        iceCubes.push(cube);
+      }
+
+      // Cold Convection Swirl Particles
+      const pCount = 120;
+      const pPositions = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pPositions[i * 3] = -6.5 + Math.random() * 21.0;
+        pPositions[i * 3 + 1] = 1.5 + Math.random() * 5.5;
+        pPositions[i * 3 + 2] = -4.5 + Math.random() * 9.0;
+      }
+      swirlGeo = new THREE.BufferGeometry();
+      swirlGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+      const swirlMat = new THREE.PointsMaterial({ color: 0x67e8f9, size: 0.35, transparent: true, opacity: 0.75 });
+      swirlParticles = new THREE.Points(swirlGeo, swirlMat);
+      scene.add(swirlParticles);
+
+      // 13. OPTIONAL PHASE 2 SMART ADD-ON (Arduino/ESP32 + 5V Relay + DS18B20 Probe)
+      const smartGroup = new THREE.Group();
+      const espBoard = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.4, 2.5), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.4 }));
+      espBoard.position.set(-12.0, 8.0, 2.8);
+      registerPartMesh(espBoard, 'smartAddon', false, true);
+      smartGroup.add(espBoard);
+
+      const relayMod = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 2.2), new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.4 }));
+      relayMod.position.set(-12.0, 5.8, 3.2);
+      registerPartMesh(relayMod, 'smartAddon', false, true);
+      smartGroup.add(relayMod);
+
+      // Waterproof DS18B20 Stainless Steel Probe dipping into Wet Tank
+      const probeTip = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 3.2, 14), brightMetalMat);
+      probeTip.position.set(-5.8, 3.8, 4.2);
+      registerPartMesh(probeTip, 'smartAddon', false, true);
+      smartGroup.add(probeTip);
+
+      // Probe cable over bulkhead
+      const probeCable = makeWire([
+        new THREE.Vector3(-10.0, 8.2, 3.0),
+        new THREE.Vector3(-8.0, 12.2, 3.8),
+        new THREE.Vector3(-5.8, 5.4, 4.2)
+      ], blackWireMat);
+      probeCable.userData.partId = 'smartAddon';
+      smartGroup.add(probeCable);
+
+      smartGroup.visible = false;
+      scene.add(smartGroup);
+      partGroups.smartAddon = { group: smartGroup, basePos: smartGroup.position.clone() };
+    }
+
+    // =========================================================================
+    // 5. CAMERA ORBIT & RAYCASTER CLICK INTERACTION
+    // =========================================================================
+    function updateCameraPosition() {
+      const sinPhi = Math.sin(camState.phi);
+      camera.position.x = camState.target.x + camState.radius * sinPhi * Math.sin(camState.theta);
+      camera.position.y = camState.target.y + camState.radius * Math.cos(camState.phi);
+      camera.position.z = camState.target.z + camState.radius * sinPhi * Math.cos(camState.theta);
+      camera.lookAt(camState.target);
+    }
+
+    function setupPointerEvents(container) {
+      container.addEventListener('pointerdown', (e) => {
+        camState.isDragging = true;
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+        camState.pointerDownX = e.clientX;
+        camState.pointerDownY = e.clientY;
+        if (state.tourActive) stopTour();
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!camState.isDragging) return;
+        const dx = e.clientX - camState.prevX;
+        const dy = e.clientY - camState.prevY;
+        camState.theta -= dx * 0.007;
+        camState.phi = Math.max(0.2, Math.min(Math.PI / 2 + 0.15, camState.phi - dy * 0.007));
+        camState.prevX = e.clientX;
+        camState.prevY = e.clientY;
+        updateCameraPosition();
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!camState.isDragging) return;
+        camState.isDragging = false;
+        // Detect tap/click (not drag) for part selection
+        const dist = Math.hypot(e.clientX - camState.pointerDownX, e.clientY - camState.pointerDownY);
+        if (dist < 6) {
+          const rect = container.getBoundingClientRect();
+          if (e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom) {
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes, false);
+            for (const hit of hits) {
+              if (hit.object.visible && hit.object.parent.visible && hit.object.userData.partId) {
+                selectPart(hit.object.userData.partId, true);
+                break;
+              }
+            }
+          }
+        }
+      });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.radius = Math.max(20, Math.min(78, camState.radius + e.deltaY * 0.035));
+        updateCameraPosition();
+      }, { passive: false });
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('canvas-container');
+      if (!renderer || !camera) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    // =========================================================================
+    // 6. PART INSPECTOR & HIGHLIGHTING
+    // =========================================================================
+    function selectPart(partId, highlightIn3D = true) {
+      const data = PARTS_DATA[partId];
+      if (!data) return;
+      state.selectedPartId = partId;
+
+      document.getElementById('inspSubsystem').textContent = data.subsystem;
+      document.getElementById('inspCost').textContent = data.cost;
+      document.getElementById('inspTitle').textContent = data.name;
+      document.getElementById('inspSpecs').textContent = data.specs;
+      document.getElementById('inspConn').textContent = data.connection;
+      document.getElementById('inspRole').textContent = data.role;
+
+      // Update sidebar active state
+      document.querySelectorAll('.part-pill-btn').forEach(btn => {
+        if (btn.dataset.part === partId) {
+          btn.classList.add('bg-cyan-500/20', 'border-cyan-400', 'text-white');
+          btn.classList.remove('bg-slate-950/70', 'border-slate-800', 'text-slate-300');
+        } else {
+          btn.classList.remove('bg-cyan-500/20', 'border-cyan-400', 'text-white');
+          btn.classList.add('bg-slate-950/70', 'border-slate-800', 'text-slate-300');
+        }
+      });
+
+      // Subtle emissive highlight in 3D
+      if (highlightIn3D) {
+        clickableMeshes.forEach(m => {
+          if (m.material && m.material.emissive) {
+            if (m.userData.partId === partId) {
+              m.material.emissive.setHex(0x0e7490);
+            } else {
+              m.material.emissive.setHex(0x000000);
+            }
+          }
+        });
+      }
+    }
+
+    function populatePartsSidebar() {
+      const list = document.getElementById('partsList');
+      list.innerHTML = '';
+      Object.entries(PARTS_DATA).forEach(([id, p]) => {
+        const btn = document.createElement('button');
+        btn.className = 'part-pill-btn text-left px-2.5 py-2 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-cyan-500/50 text-xs text-slate-300 transition truncate';
+        btn.dataset.part = id;
+        btn.textContent = p.name;
+        btn.onclick = () => {
+          if (id === 'smartAddon' && !state.smartEnabled) toggleSmartAddon();
+          selectPart(id, true);
+        };
+        list.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 7. VIEW MODES, EXPLODE & INTERACTIVE CONTROLS
+    // =========================================================================
+    function applyViewMode(mode) {
+      state.viewMode = mode;
+      document.querySelectorAll('.view-mode-btn').forEach(b => {
+        if (b.dataset.mode === mode) {
+          b.className = 'view-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 text-slate-950 transition';
+        } else {
+          b.className = 'view-mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+        }
+      });
+
+      shellMaterials.forEach(m => {
+        m.opacity = (mode === 'solid') ? 1.0 : (mode === 'xray' ? 0.22 : 0.14);
+        m.depthWrite = (mode === 'solid');
+      });
+
+      nonWiringMaterials.forEach(m => {
+        if (!shellMaterials.includes(m)) {
+          m.transparent = (mode === 'wiring');
+          m.opacity = (mode === 'wiring') ? 0.22 : 1.0;
+        }
+      });
+    }
+
+    function applyExplode(val) {
+      state.explodeAmount = val / 100;
+      document.getElementById('explodeVal').textContent = `${Math.round(val)}%`;
+      Object.entries(partGroups).forEach(([id, obj]) => {
+        const off = PARTS_DATA[id]?.explode || { x: 0, y: 0, z: 0 };
+        obj.group.position.set(
+          obj.basePos.x + off.x * state.explodeAmount,
+          obj.basePos.y + off.y * state.explodeAmount,
+          obj.basePos.z + off.z * state.explodeAmount
+        );
+      });
+      if (waterMesh) waterMesh.visible = state.explodeAmount < 0.35;
+    }
+
+    function toggleSmartAddon() {
+      state.smartEnabled = !state.smartEnabled;
+      partGroups.smartAddon.group.visible = state.smartEnabled;
+      const btn = document.getElementById('smartToggleBtn');
+      btn.textContent = `Phase 2 Smart (4°C): ${state.smartEnabled ? 'ON' : 'OFF'}`;
+      btn.classList.toggle('bg-amber-500', state.smartEnabled);
+      btn.classList.toggle('text-slate-950', state.smartEnabled);
+
+      // Sync with BOM Calculator checkbox
+      const bomCheck = document.getElementById('bomSmartCheck');
+      if (bomCheck.checked !== state.smartEnabled) {
+        bomCheck.checked = state.smartEnabled;
+        updateBomTotal();
+      }
+    }
+
+    function updateBomTotal() {
+      const checked = document.getElementById('bomSmartCheck').checked;
+      document.getElementById('bomSmartRow').classList.toggle('hidden', !checked);
+      document.getElementById('bomTotalPrice').textContent = checked ? '₹950 – ₹1,240' : '₹500 – ₹590';
+      document.getElementById('bomTotalLabel').textContent = checked ? '(Core Chiller + Phase 2 Smart 4°C Upgrade)' : '(Core Mechanical Chiller)';
+    }
+
+    // =========================================================================
+    // 8. CINEMATIC 3D VIDEO TOUR (AUTO-PLAY DEMO)
+    // =========================================================================
+    function startTour() {
+      state.tourActive = true;
+      state.tourTimer = 0;
+      document.getElementById('tourBanner').classList.remove('hidden');
+      document.getElementById('studio').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function stopTour() {
+      state.tourActive = false;
+      document.getElementById('tourBanner').classList.add('hidden');
+    }
+
+    function updateTour(dt) {
+      if (!state.tourActive) return;
+      state.tourTimer += dt;
+      const t = state.tourTimer;
+      const label = document.getElementById('tourStepText');
+
+      camState.theta += dt * 0.45;
+      updateCameraPosition();
+
+      if (t < 4) {
+        label.textContent = "Tour 1/4: Exterior 5mm Sunboard Enclosure";
+        applyViewMode('solid');
+        document.getElementById('explodeSlider').value = 0;
+        applyExplode(0);
+      } else if (t < 9) {
+        label.textContent = "Tour 2/4: X-Ray Internal Connections";
+        applyViewMode('xray');
+      } else if (t < 15) {
+        label.textContent = "Tour 3/4: Exploded Part-by-Part Assembly";
+        const exp = Math.min(100, ((t - 9) / 3) * 100);
+        document.getElementById('explodeSlider').value = exp;
+        applyExplode(exp);
+      } else if (t < 22) {
+        label.textContent = "Tour 4/4: Live 195 RPM Forced-Convection Chilling";
+        const exp = Math.max(0, 100 - ((t - 15) / 2) * 100);
+        document.getElementById('explodeSlider').value = exp;
+        applyExplode(exp);
+        if (!state.isRunning) document.getElementById('powerBtn').click();
+      } else {
+        stopTour();
+      }
+    }
+
+    // =========================================================================
+    // 9. MAIN ANIMATION & THERMAL SIMULATION LOOP
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const now = performance.now();
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      // Update Cinematic Tour if active
+      updateTour(dt);
+
+      // Smooth Lid Open/Close Rotation
+      if (lidPivot) {
+        const targetRotX = state.lidClosed ? 0 : -1.35;
+        lidPivot.rotation.x += (targetRotX - lidPivot.rotation.x) * 0.12;
+      }
+
+      // Buoyancy Demo: If lid is open & not exploded, can floats slightly upward
+      if (partGroups.drink && state.explodeAmount === 0) {
+        const targetY = state.lidClosed ? 7.9 : 8.75;
+        partGroups.drink.group.position.y += (targetY - partGroups.drink.group.position.y) * 0.1;
+      }
+
+      // Motor & Cooling Simulation
+      const targetRpm = state.isRunning ? 195 : 0;
+      state.currentRpm += (targetRpm - state.currentRpm) * 0.08;
+
+      if (state.currentRpm > 1) {
+        const radPerSec = (state.currentRpm * 2 * Math.PI) / 60;
+        const spinStep = radPerSec * dt * 0.25; // visual speed scaled cleanly
+        partGroups.driveRoller.group.rotation.x += spinStep;
+        partGroups.idlerRoller.group.rotation.x += spinStep;
+
+        // Drink spins strongly when lid EVA foam presses it down; slips if lid is open!
+        const traction = state.lidClosed ? 1.0 : 0.18;
+        partGroups.drink.group.rotation.x -= spinStep * 0.45 * traction;
+
+        // Animate swirling cold particles
+        const pos = swirlGeo.attributes.position.array;
+        for (let i = 0; i < pos.length; i += 3) {
+          pos[i + 2] += Math.sin(now * 0.005 + i) * 0.06;
+          pos[i + 1] += Math.cos(now * 0.006 + i) * 0.04;
+        }
+        swirlGeo.attributes.position.needsUpdate = true;
+
+        // Thermal Newton's Cooling Law
+        const simDt = dt * state.simSpeed;
+        state.elapsedSec += simDt;
+        const k = (state.lidClosed ? 0.024 : 0.006) * (state.saltAdded ? 1.25 : 1.0);
+        state.drinkTemp -= (state.drinkTemp - state.bathTemp) * k * simDt;
+
+        // Phase 2 Smart Auto-Shutoff at 4.0°C
+        if (state.smartEnabled && state.drinkTemp <= 4.0) {
+          state.drinkTemp = 4.0;
+          state.isRunning = false;
+          updatePowerUI();
+        }
+      }
+
+      // Gentle Ice Cube Bobbing
+      iceCubes.forEach(c => {
+        c.position.y = c.userData.baseY + Math.sin(now * 0.002 + c.userData.phase) * 0.18;
+      });
+
+      // Update Live Telemetry HUD
+      document.getElementById('hudRpm').textContent = Math.round(state.currentRpm);
+      document.getElementById('hudTemp').textContent = `${state.drinkTemp.toFixed(1)}°C`;
+      document.getElementById('hudTemp').className = state.drinkTemp <= 8 ? 'text-cyan-400' : 'text-orange-400';
+      document.getElementById('hudBathTemp').textContent = `${state.bathTemp.toFixed(1)}°C`;
+
+      const mins = String(Math.floor(state.elapsedSec / 60)).padStart(2, '0');
+      const secs = String(Math.floor(state.elapsedSec % 60)).padStart(2, '0');
+      document.getElementById('hudTime').textContent = `${mins}:${secs}`;
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function updatePowerUI() {
+      const btn = document.getElementById('powerBtn');
+      const txt = document.getElementById('powerBtnText');
+      const dot = document.getElementById('hudPowerDot');
+      if (state.isRunning) {
+        btn.className = 'px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold text-sm flex items-center gap-2 shadow-lg shadow-rose-500/20 transition';
+        txt.textContent = 'Stop Chiller (OFF)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 pulse-cyan';
+      } else {
+        btn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition';
+        txt.textContent = 'Start Chiller (ON)';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      }
+    }
+
+    // =========================================================================
+    // 10. WIRE UP UI CONTROLS ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      populatePartsSidebar();
+      init3D();
+      animate();
+
+      // Power Button
+      document.getElementById('powerBtn').onclick = () => {
+        state.isRunning = !state.isRunning;
+        updatePowerUI();
+      };
+
+      // Lid Toggle
+      document.getElementById('lidBtn').onclick = (e) => {
+        state.lidClosed = !state.lidClosed;
+        e.target.textContent = state.lidClosed ? 'Lid: Closed (EVA Pressing)' : 'Lid: Open (Can Floating)';
+      };
+
+      // Drink Toggle (330ml Can vs 500ml PET Bottle)
+      document.getElementById('drinkBtn').onclick = (e) => {
+        state.drinkType = state.drinkType === 'can' ? 'bottle' : 'can';
+        canGroup.visible = state.drinkType === 'can';
+        bottleGroup.visible = state.drinkType === 'bottle';
+        e.target.textContent = state.drinkType === 'can' ? 'Drink: 330ml Can' : 'Drink: 500ml Bottle';
+      };
+
+      // Add Salt Toggle
+      document.getElementById('saltBtn').onclick = (e) => {
+        state.saltAdded = !state.saltAdded;
+        state.bathTemp = state.saltAdded ? -3.5 : 0.5;
+        e.target.textContent = `+1 Spoon Salt: ${state.saltAdded ? 'ON (-3.5°C)' : 'OFF'}`;
+        e.target.classList.toggle('border-cyan-400', state.saltAdded);
+      };
+
+      // Sim Speed Toggle
+      document.getElementById('speedBtn').onclick = (e) => {
+        state.simSpeed = state.simSpeed === 10 ? 1 : 10;
+        e.target.textContent = `Sim Speed: ${state.simSpeed}x`;
+      };
+
+      // Reset Temperature
+      document.getElementById('resetSimBtn').onclick = () => {
+        state.drinkTemp = 28.0;
+        state.elapsedSec = 0;
+      };
+
+      // View Modes
+      document.querySelectorAll('.view-mode-btn').forEach(btn => {
+        btn.onclick = () => applyViewMode(btn.dataset.mode);
+      });
+
+      // Explode Slider
+      document.getElementById('explodeSlider').oninput = (e) => {
+        applyExplode(Number(e.target.value));
+      };
+
+      // Smart Add-on Toggle
+      document.getElementById('smartToggleBtn').onclick = toggleSmartAddon;
+      document.getElementById('bomSmartCheck').onchange = () => {
+        updateBomTotal();
+        if (document.getElementById('bomSmartCheck').checked !== state.smartEnabled) {
+          toggleSmartAddon();
+        }
+      };
+
+      // Reset Camera
+      document.getElementById('resetCamBtn').onclick = () => {
+        camState.theta = 0.65;
+        camState.phi = 1.05;
+        camState.radius = 46;
+        updateCameraPosition();
+      };
+
+      // 3D Video Tour Buttons
+      document.getElementById('navTourBtn').onclick = startTour;
+      document.getElementById('stopTourBtn').onclick = stopTour;
+    };
+  </script>
+</body>
+</html>
